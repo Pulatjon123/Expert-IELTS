@@ -7,6 +7,22 @@ import { getAiSettings, type AiFeature } from "./settings";
 
 let client: Anthropic | null = null;
 
+/** True when ANTHROPIC_BASE_URL points at a third-party gateway instead of Anthropic's own API. */
+const usesGateway = Boolean(process.env.ANTHROPIC_BASE_URL && !/(^|\/\/)api\.anthropic\.com/i.test(process.env.ANTHROPIC_BASE_URL));
+
+/** Parse a JSON reply; tolerates code fences or stray text around the object (some non-Claude models add them). */
+function parseJsonReply(text: string): unknown {
+  try {
+    return JSON.parse(text);
+  } catch {
+    const unfenced = text.replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+    const start = unfenced.indexOf("{");
+    const end = unfenced.lastIndexOf("}");
+    if (start === -1 || end <= start) throw new Error("no JSON object");
+    return JSON.parse(unfenced.slice(start, end + 1));
+  }
+}
+
 export function isClaudeConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 }
@@ -67,10 +83,15 @@ export async function generateStructured<T extends z.ZodTypeAny>(opts: GenerateO
   const anthropic = getClient();
   await assertWithinLimit(opts.userId);
   const settings = await getAiSettings();
-  const model = opts.tier === "fast" ? settings.fastModel : settings.primaryModel;
+  // AI_MODEL (env) wins over the admin setting: needed for gateways whose model ids are not in the admin list.
+  const model = process.env.AI_MODEL?.trim() || (opts.tier === "fast" ? settings.fastModel : settings.primaryModel);
   const extra = settings.instructions[opts.feature];
-  const system = extra ? `${opts.system}\n\nAdditional instructions from the platform owner:\n${extra}` : opts.system;
   const jsonSchema = sanitizeSchema(z.toJSONSchema(opts.schema)) as Record<string, unknown>;
+  let system = extra ? `${opts.system}\n\nAdditional instructions from the platform owner:\n${extra}` : opts.system;
+  if (usesGateway) {
+    // A gateway may route to a non-Claude model that ignores output_config.format, so spell out the shape as well.
+    system += `\n\nReply with ONLY one JSON object (no markdown, no code fences, no text before or after it) that matches this JSON schema exactly, with every listed key present:\n${JSON.stringify(jsonSchema)}`;
+  }
 
   const params: Record<string, unknown> = {
     model,
@@ -89,7 +110,8 @@ export async function generateStructured<T extends z.ZodTypeAny>(opts: GenerateO
     ],
     output_config: { effort: opts.effort ?? "medium", format: { type: "json_schema", schema: jsonSchema } },
   };
-  if (settings.useFallbacks) {
+  // Server-side fallback is an Anthropic beta; gateways don't document it, so it is only used against Anthropic directly.
+  if (settings.useFallbacks && !usesGateway) {
     params.betas = ["server-side-fallback-2026-07-01"];
     params.fallbacks = "default";
   }
@@ -97,20 +119,28 @@ export async function generateStructured<T extends z.ZodTypeAny>(opts: GenerateO
   let usage = { input: 0, output: 0, cached: 0 };
   let servedModel = model;
   try {
-    const stream = anthropic.beta.messages.stream(params as unknown as Anthropic.Beta.Messages.MessageCreateParamsStreaming);
-    const message = await stream.finalMessage();
-    servedModel = message.model;
+    // Gateways get the plain /v1/messages endpoint (the beta client adds ?beta=true, which they don't document).
+    const stream = usesGateway
+      ? anthropic.messages.stream(params as unknown as Anthropic.Messages.MessageCreateParamsStreaming)
+      : anthropic.beta.messages.stream(params as unknown as Anthropic.Beta.Messages.MessageCreateParamsStreaming);
+    const message = (await stream.finalMessage()) as unknown as {
+      model: string;
+      stop_reason: string | null;
+      usage: { input_tokens: number; output_tokens: number; cache_read_input_tokens?: number | null };
+      content: { type: string; text?: string }[];
+    };
+    servedModel = message.model || model;
     usage = {
-      input: message.usage.input_tokens,
-      output: message.usage.output_tokens,
-      cached: message.usage.cache_read_input_tokens ?? 0,
+      input: message.usage?.input_tokens ?? 0,
+      output: message.usage?.output_tokens ?? 0,
+      cached: message.usage?.cache_read_input_tokens ?? 0,
     };
     if (message.stop_reason === "refusal") throw new AiOutputError("The AI declined to answer this request.");
     if (message.stop_reason === "max_tokens") throw new AiOutputError("The AI response was cut off. Please try again.");
-    const text = message.content.flatMap((b) => (b.type === "text" ? [b.text] : [])).join("");
+    const text = message.content.flatMap((b) => (b.type === "text" && b.text ? [b.text] : [])).join("");
     let parsed: unknown;
     try {
-      parsed = JSON.parse(text);
+      parsed = parseJsonReply(text);
     } catch {
       throw new AiOutputError("The AI returned malformed output. Please try again.");
     }
