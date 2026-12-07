@@ -16,7 +16,7 @@ export const metadata = {
 async function getItems(): Promise<Record<SpinTab, SpinItem[]>> {
   const [topics, writing] = await Promise.all([
     prisma.speakingTopic.findMany({ where: { isActive: true }, select: { id: true, part: true, topic: true, questions: true, cueCard: true, bulletPoints: true } }),
-    prisma.writingQuestion.findMany({ where: { isActive: true }, select: { id: true, task: true, topic: true, prompt: true, visual: true, imageUrl: true } }),
+    prisma.writingQuestion.findMany({ where: { isActive: true }, select: { id: true, task: true, topic: true, prompt: true, visual: true, imageUrl: true, article: true } }),
   ]);
   const items: Record<SpinTab, SpinItem[]> = { part1: [], part2: [], part3: [], writing: [] };
   for (const t of topics) {
@@ -36,6 +36,7 @@ async function getItems(): Promise<Record<SpinTab, SpinItem[]>> {
       questionId: w.id,
       task: w.task,
       hasVisual: Boolean(w.visual || w.imageUrl),
+      article: w.article,
     });
   }
   return items;

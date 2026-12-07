@@ -15,6 +15,7 @@ const FEATURES: { id: AiFeature; label: string }[] = [
   { id: "weekly_report", label: "Weekly report" },
   { id: "question_generate", label: "AI question generation" },
   { id: "weakness_exercises", label: "Targeted weakness exercises" },
+  { id: "reading_article", label: "Reading article for Spin preparation" },
 ];
 
 export function AiSettingsForm({ initial }: { initial: AiSettings }) {

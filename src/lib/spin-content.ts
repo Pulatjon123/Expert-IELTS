@@ -15,10 +15,23 @@ export interface SpinItem {
   questionId?: string;
   task?: "TASK1" | "TASK2";
   hasVisual?: boolean;
+  /** Writing: reading text for the preparation screen (null = not written yet). */
+  article?: string | null;
 }
 
 export interface SpinText {
   section: string;
+  prepTime: string;
+  preparing: string;
+  reading: string;
+  notes: string;
+  notesPlaceholder: string;
+  skipToWriting: string;
+  close: string;
+  noArticle: string;
+  loadingArticle: string;
+  prepOver: string;
+  startWriting: string;
   generate: string;
   generateHint: string;
   title: string;
@@ -46,6 +59,17 @@ export interface SpinText {
 
 const en: SpinText = {
   section: "New AI question",
+  prepTime: "Preparation time",
+  preparing: "Preparing",
+  reading: "Reading",
+  notes: "Your notes",
+  notesPlaceholder: "Jot down ideas, vocabulary, structure…",
+  skipToWriting: "Skip to writing",
+  close: "Close",
+  noArticle: "There is no reading text for this question yet. Use the time to plan your ideas in your notes.",
+  loadingArticle: "Loading the article…",
+  prepOver: "Preparation time is over",
+  startWriting: "Start writing",
   generate: "Create a brand-new question with AI",
   generateHint: "Writes a fresh practice question just for you (needs an account).",
   title: "Speaking & Writing Spin",
@@ -63,7 +87,7 @@ const en: SpinText = {
   writeTime: "Writing time",
   seconds: "sec",
   minutes: "min",
-  start: { part1: "Start answering", part2: "Start planning", part3: "Start answering", writing: "Start writing" },
+  start: { part1: "Start answering", part2: "Start planning", part3: "Start answering", writing: "Start preparing" },
   phase: { plan: "Planning", speak: "Speak now", answer: "Answer now", write: "Writing", done: "Time's up!" },
   stop: "Stop",
   practise: "Practise this with AI feedback",
@@ -73,6 +97,17 @@ const en: SpinText = {
 
 const uz: SpinText = {
   section: "Yangi AI savol",
+  prepTime: "Tayyorlanish vaqti",
+  preparing: "Tayyorlanish",
+  reading: "Reading",
+  notes: "Your notes",
+  notesPlaceholder: "G‘oyalar, so‘zlar, reja yozib oling…",
+  skipToWriting: "Yozishga o‘tish",
+  close: "Yopish",
+  noArticle: "Bu savol uchun hali maqola yo‘q. Vaqtdan foydalanib, g‘oyalaringizni yozib oling.",
+  loadingArticle: "Maqola yuklanmoqda…",
+  prepOver: "Tayyorlanish vaqti tugadi",
+  startWriting: "Yozishni boshlash",
   generate: "AI bilan butunlay yangi savol yaratish",
   generateHint: "Siz uchun yangi mashq savolini yozib beradi (akkaunt kerak).",
   title: "Speaking va Writing Spin",
@@ -90,7 +125,7 @@ const uz: SpinText = {
   writeTime: "Yozish vaqti",
   seconds: "soniya",
   minutes: "daqiqa",
-  start: { part1: "Javob berishni boshlash", part2: "Tayyorlanishni boshlash", part3: "Javob berishni boshlash", writing: "Yozishni boshlash" },
+  start: { part1: "Javob berishni boshlash", part2: "Tayyorlanishni boshlash", part3: "Javob berishni boshlash", writing: "Tayyorlanishni boshlash" },
   phase: { plan: "Tayyorlanish", speak: "Endi gapiring", answer: "Javob bering", write: "Yozish", done: "Vaqt tugadi!" },
   stop: "To‘xtatish",
   practise: "Buni AI tekshiruvi bilan mashq qilish",

@@ -14,6 +14,7 @@ interface WQ {
   prompt: string;
   visual: unknown;
   imageUrl: string | null;
+  article?: string | null;
   source: Source;
   sourceNote: string | null;
   reportedAt: string | null;
@@ -268,6 +269,17 @@ function WritingEditor({ value, onClose, onSaved }: { value: Partial<WQ>; onClos
             <Textarea rows={8} className="font-mono text-xs" value={visualText} onChange={(e) => setVisualText(e.target.value)} placeholder='{"type":"bar","title":"…","unit":"%","categories":["A","B"],"series":[{"name":"2020","values":[10,20]}]}' />
           </div>
         </details>
+      )}
+      {v.task === "TASK2" && (
+        <div>
+          <Label hint="optional · shown in Writing Spin while the student prepares">Reading article / Maqola</Label>
+          <Textarea
+            rows={8}
+            value={v.article ?? ""}
+            onChange={(e) => set({ article: e.target.value })}
+            placeholder="A short article (about 250 words) about this topic, presenting different views. Leave empty and the AI will write one when it is configured."
+          />
+        </div>
       )}
       <SourceFields v={v} set={set} />
       <label className="flex items-center gap-2 text-sm">

@@ -11,7 +11,8 @@ export type AiFeature =
   | "band_compare"
   | "weekly_report"
   | "question_generate"
-  | "weakness_exercises";
+  | "weakness_exercises"
+  | "reading_article";
 
 export interface AiSettings {
   /** Model used for heavy, quality-sensitive work (assessment, model essays). */

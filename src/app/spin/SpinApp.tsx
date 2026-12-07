@@ -90,7 +90,10 @@ export function SpinApp({
   const [muted, setMuted] = useState(false);
   const [answerSec, setAnswerSec] = useState<number>(initialTab === "part3" ? 60 : 45);
   const [planMin, setPlanMin] = useState(1);
-  const [writeMin, setWriteMin] = useState(40);
+  // Writing: minutes of preparation (reading + notes) before the student starts writing.
+  const [writeMin, setWriteMin] = useState(15);
+  const [article, setArticle] = useState<string | null | "loading">(null);
+  const [notes, setNotes] = useState("");
   const [timer, setTimer] = useState<Timer | null>(null);
   const [left, setLeft] = useState(0);
   const [finished, setFinished] = useState(false);
@@ -156,7 +159,6 @@ export function SpinApp({
     setFinished(false);
     setLanded(false);
     const target = drawNext();
-    if (target.task) setWriteMin(target.task === "TASK1" ? 20 : 40);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce || pool.length === 1) {
       setShown(target);
@@ -225,6 +227,40 @@ export function SpinApp({
 
   useEffect(() => () => clearSpin(), []);
 
+  // Writing: load the reading article for the landed question (stored one, or written once by the AI).
+  const landedQuestionId = landed && tab === "writing" ? shown?.questionId : undefined;
+  useEffect(() => {
+    if (!landedQuestionId || !shown) return;
+    try {
+      setNotes(localStorage.getItem(`ei_notes_${landedQuestionId}`) ?? "");
+    } catch {
+      setNotes("");
+    }
+    if (shown.article) {
+      setArticle(shown.article);
+      return;
+    }
+    let cancelled = false;
+    setArticle("loading");
+    fetch(`/api/writing/article?questionId=${encodeURIComponent(landedQuestionId)}`)
+      .then((r) => (r.ok ? r.json() : { article: null }))
+      .then((b: { article: string | null }) => !cancelled && setArticle(b.article ?? null))
+      .catch(() => !cancelled && setArticle(null));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [landedQuestionId]);
+
+  function saveNotes(text: string) {
+    setNotes(text);
+    try {
+      if (landedQuestionId) localStorage.setItem(`ei_notes_${landedQuestionId}`, text);
+    } catch {
+      /* ignore */
+    }
+  }
+
   function toggleMute() {
     const m = !muted;
     setMuted(m);
@@ -284,6 +320,77 @@ export function SpinApp({
   const phaseLabel = timer ? c.phase[timer.phase] : null;
   const bigText = shown && tab !== "part2" && tab !== "writing";
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t, items[t].length])) as Record<SpinTab, number>, [items]);
+
+  // Writing preparation screen: reading article, timer and notes, then on to the essay.
+  if (tab === "writing" && shown && (timer || finished)) {
+    const R = 44;
+    const C = 2 * Math.PI * R;
+    const paragraphs = typeof article === "string" && article !== "loading" ? article.split(/\n\s*\n/).filter(Boolean) : [];
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto bg-bg">
+        <div className="mx-auto flex min-h-full max-w-6xl flex-col px-4 py-8 sm:px-6 sm:py-10">
+          <h2 className="mx-auto max-w-4xl text-center font-display text-2xl font-semibold leading-snug sm:text-3xl">{shown.text}</h2>
+          <p className="mt-4 text-center text-sm font-semibold uppercase tracking-wider text-muted">{finished ? c.prepOver : c.preparing}</p>
+
+          <div className="mt-6 grid flex-1 gap-5 lg:grid-cols-[1fr_auto_1fr] lg:items-stretch">
+            <section className="flex min-h-72 flex-col rounded-2xl border border-border bg-surface p-5 lg:max-h-[60vh]">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{c.reading}</h3>
+              <div className="mt-3 flex-1 space-y-4 overflow-y-auto pr-2 text-[15px] leading-relaxed">
+                {article === "loading" ? (
+                  <p className="text-muted">{c.loadingArticle}</p>
+                ) : paragraphs.length ? (
+                  paragraphs.map((p, i) => <p key={i}>{p}</p>)
+                ) : (
+                  <p className="text-muted">{c.noArticle}</p>
+                )}
+              </div>
+            </section>
+
+            <div className="flex items-center justify-center lg:px-2">
+              <div className="relative h-28 w-28">
+                <svg viewBox="0 0 100 100" className="h-28 w-28 -rotate-90">
+                  <circle cx="50" cy="50" r={R} fill="none" stroke="var(--surface-2)" strokeWidth="6" />
+                  <circle
+                    cx="50"
+                    cy="50"
+                    r={R}
+                    fill="none"
+                    stroke="var(--primary)"
+                    strokeWidth="6"
+                    strokeLinecap="round"
+                    strokeDasharray={C}
+                    strokeDashoffset={C * (finished ? 0 : progress)}
+                    style={{ transition: "stroke-dashoffset 0.3s linear" }}
+                  />
+                </svg>
+                <p className="absolute inset-0 grid place-items-center font-display text-3xl font-semibold tabular-nums text-primary">{fmt(finished ? 0 : left)}</p>
+              </div>
+            </div>
+
+            <section className="flex min-h-72 flex-col rounded-2xl border border-border bg-surface p-5 lg:max-h-[60vh]">
+              <h3 className="text-xs font-semibold uppercase tracking-wider text-muted">{c.notes}</h3>
+              <textarea
+                value={notes}
+                onChange={(e) => saveNotes(e.target.value)}
+                placeholder={c.notesPlaceholder}
+                aria-label={c.notes}
+                className="mt-3 w-full flex-1 resize-none bg-transparent text-[15px] leading-relaxed outline-none placeholder:text-muted"
+              />
+            </section>
+          </div>
+
+          <div className="mt-6 flex flex-col items-center gap-3">
+            <button onClick={practise} disabled={opening} className="inline-flex h-12 items-center gap-2 rounded-full bg-primary px-8 font-semibold text-primary-fg shadow-md hover:bg-primary-hover disabled:opacity-60">
+              {finished ? c.startWriting : c.skipToWriting} <ArrowRight className="h-4 w-4" />
+            </button>
+            <button onClick={stopTimer} className="text-sm text-muted underline hover:text-text">
+              {c.close}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="mt-8">
@@ -383,9 +490,9 @@ export function SpinApp({
             {tab === "writing" && (
               <>
                 <p className="text-sm text-muted">
-                  {c.writeTime}: <span className="font-semibold text-text">{writeMin} {c.minutes}</span>
+                  {c.prepTime}: <span className="font-semibold text-text">{writeMin} {c.minutes}</span>
                 </p>
-                <input type="range" min={5} max={60} step={5} value={writeMin} onChange={(e) => setWriteMin(Number(e.target.value))} aria-label={c.writeTime} className="w-full accent-[var(--primary)]" />
+                <input type="range" min={5} max={30} step={5} value={writeMin} onChange={(e) => setWriteMin(Number(e.target.value))} aria-label={c.prepTime} className="w-full accent-[var(--primary)]" />
               </>
             )}
             <button onClick={startTimer} className="mt-1 inline-flex h-11 items-center gap-2 rounded-full bg-primary px-6 font-medium text-primary-fg hover:bg-primary-hover">

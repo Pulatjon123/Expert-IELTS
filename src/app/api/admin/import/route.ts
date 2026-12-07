@@ -20,7 +20,7 @@ export const POST = handler(async (req: Request) => {
       errors.push({ kind: "writing", index, message: r.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ") });
       return [];
     }
-    return [{ ...r.data, imageUrl: r.data.imageUrl || null, visual: r.data.visual ?? undefined }];
+    return [{ ...r.data, imageUrl: r.data.imageUrl || null, article: r.data.article || null, visual: r.data.visual ?? undefined }];
   });
   const speaking = body.speaking.flatMap((row, index) => {
     const r = SpeakingTopicInput.safeParse(row);

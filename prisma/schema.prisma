@@ -118,6 +118,8 @@ model WritingQuestion {
   /// Structured data for Task 1 visuals (chart/table/map/process) rendered by the frontend.
   visual     Json?
   imageUrl   String?
+  /// Reading text shown while the student prepares (Spin → Start preparing). Written by the owner or by the AI once.
+  article    String?
   source     QuestionSource @default(PRACTICE)
   sourceNote String?
   reportedAt DateTime?

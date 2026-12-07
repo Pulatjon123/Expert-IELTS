@@ -11,12 +11,12 @@ export const PUT = handler(async (req: Request, { params }: Ctx) => {
   const data = WritingQuestionInput.parse(await req.json());
   // The question was deleted while its edit form was still open: save the form as a new question instead of failing.
   if (!(await prisma.writingQuestion.findUnique({ where: { id }, select: { id: true } }))) {
-    const created = await prisma.writingQuestion.create({ data: { ...data, imageUrl: data.imageUrl || null, visual: data.visual ?? undefined } });
+    const created = await prisma.writingQuestion.create({ data: { ...data, imageUrl: data.imageUrl || null, article: data.article || null, visual: data.visual ?? undefined } });
     return json({ item: created, createdInstead: true }, { status: 201 });
   }
   const item = await prisma.writingQuestion.update({
     where: { id },
-    data: { ...data, imageUrl: data.imageUrl || null, visual: data.visual ?? undefined },
+    data: { ...data, imageUrl: data.imageUrl || null, article: data.article || null, visual: data.visual ?? undefined },
   });
   // Question text changed -> cached AI preparation may no longer match.
   await prisma.writingPrep.deleteMany({ where: { questionId: id } });

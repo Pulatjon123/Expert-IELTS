@@ -21,6 +21,8 @@ export const WritingQuestionInput = z
       .optional()
       .nullable()
       .or(z.literal("")),
+    // Reading text for Spin preparation (empty = none; the AI writes one later if configured).
+    article: z.string().trim().max(12000).optional().nullable(),
     source,
     sourceNote: z.string().trim().max(500).optional().nullable(),
     reportedAt: z.coerce.date().optional().nullable(),

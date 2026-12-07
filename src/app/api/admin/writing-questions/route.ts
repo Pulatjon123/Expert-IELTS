@@ -12,6 +12,6 @@ export const GET = handler(async () => {
 export const POST = handler(async (req: Request) => {
   await requireAdmin();
   const data = WritingQuestionInput.parse(await req.json());
-  const item = await prisma.writingQuestion.create({ data: { ...data, imageUrl: data.imageUrl || null, visual: data.visual ?? undefined } });
+  const item = await prisma.writingQuestion.create({ data: { ...data, imageUrl: data.imageUrl || null, article: data.article || null, visual: data.visual ?? undefined } });
   return json({ item }, { status: 201 });
 });
