@@ -8,8 +8,6 @@ import { CATEGORY_LABELS, TASK1_CATEGORIES, TASK2_CATEGORIES } from "@/lib/ielts
 import { useI18n } from "@/lib/i18n/client";
 import type { Locale } from "@/lib/i18n/dict";
 
-const GENERATABLE_T1 = ["LINE_GRAPH", "BAR_CHART", "PIE_CHART", "TABLE"];
-
 export function TaskStarter({
   task,
   title,
@@ -17,9 +15,7 @@ export function TaskStarter({
   counts,
   signedIn,
   locale,
-  aiConfigured,
 }: {
-  aiConfigured: boolean;
   task: "TASK1" | "TASK2";
   title: string;
   desc: string;
@@ -30,11 +26,10 @@ export function TaskStarter({
   const { t } = useI18n();
   const router = useRouter();
   const [category, setCategory] = useState("");
-  const [loading, setLoading] = useState<"start" | "gen" | null>(null);
+  const [loading, setLoading] = useState<"start" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const cats = task === "TASK1" ? TASK1_CATEGORIES : TASK2_CATEGORIES;
   const total = Object.values(counts).reduce((a, b) => a + b, 0);
-  const canGenerate = task === "TASK2" || (category && GENERATABLE_T1.includes(category));
 
   async function start() {
     if (!signedIn) return router.push("/login?next=/writing");
@@ -42,20 +37,6 @@ export function TaskStarter({
     setError(null);
     try {
       const { questionId } = await api<{ questionId: string }>(`/api/writing/next?task=${task}${category ? `&category=${category}` : ""}`);
-      router.push(`/writing/practice/${questionId}`);
-    } catch (e) {
-      setError((e as Error).message);
-      setLoading(null);
-    }
-  }
-
-  async function generate() {
-    if (!signedIn) return router.push("/login?next=/writing");
-    setLoading("gen");
-    setError(null);
-    try {
-      const cat = category || (task === "TASK1" ? "BAR_CHART" : TASK2_CATEGORIES[Math.floor(Math.random() * TASK2_CATEGORIES.length)]);
-      const { questionId } = await api<{ questionId: string }>("/api/writing/generate", { method: "POST", json: { task, category: cat } });
       router.push(`/writing/practice/${questionId}`);
     } catch (e) {
       setError((e as Error).message);
@@ -94,20 +75,7 @@ export function TaskStarter({
         <Button onClick={start} loading={loading === "start"} size="lg" className="flex-1">
           {t("writing.start")} <ArrowRight className="h-4 w-4" />
         </Button>
-        <Button
-          variant="secondary"
-          size="lg"
-          onClick={generate}
-          loading={loading === "gen"}
-          disabled={!canGenerate || !aiConfigured}
-          title={
-            !aiConfigured
-              ? t("common.notConfigured")
-              : canGenerate
-                ? "Create a new AI-generated practice question"
-                : "AI generation is available for line, bar, pie and table questions"
-          }
-        >
+        <Button variant="secondary" size="lg" onClick={() => router.push(`/spin?tab=writing&task=${task}`)} title="Spin a random question and answer it against the clock">
           <Sparkles className="h-4 w-4" /> New AI question
         </Button>
       </div>

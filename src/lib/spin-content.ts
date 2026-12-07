@@ -18,6 +18,9 @@ export interface SpinItem {
 }
 
 export interface SpinText {
+  section: string;
+  generate: string;
+  generateHint: string;
   title: string;
   subtitle: string;
   tabs: Record<SpinTab, string>;
@@ -42,6 +45,9 @@ export interface SpinText {
 }
 
 const en: SpinText = {
+  section: "New AI question",
+  generate: "Create a brand-new question with AI",
+  generateHint: "Writes a fresh practice question just for you (needs an account).",
   title: "Speaking & Writing Spin",
   subtitle: "Spin a random exam-style question, then answer it against the clock — just like on test day.",
   tabs: { part1: "Part 1", part2: "Part 2", part3: "Part 3", writing: "Writing" },
@@ -66,6 +72,9 @@ const en: SpinText = {
 };
 
 const uz: SpinText = {
+  section: "Yangi AI savol",
+  generate: "AI bilan butunlay yangi savol yaratish",
+  generateHint: "Siz uchun yangi mashq savolini yozib beradi (akkaunt kerak).",
   title: "Speaking va Writing Spin",
   subtitle: "Tasodifiy imtihon savolini aylantiring va vaqt bilan javob bering — xuddi imtihon kunidagidek.",
   tabs: { part1: "Part 1", part2: "Part 2", part3: "Part 3", writing: "Writing" },

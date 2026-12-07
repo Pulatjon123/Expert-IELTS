@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { ArrowRight, Mic } from "lucide-react";
+import { ArrowRight, Mic, Sparkles } from "lucide-react";
 import { Alert, Button, Card } from "@/components/ui";
 import { api } from "@/lib/fetcher";
 import { useI18n } from "@/lib/i18n/client";
@@ -39,9 +39,14 @@ export function PartStarter({ part, title, desc, count, signedIn }: { part: numb
           <Alert tone="danger">{error}</Alert>
         </div>
       )}
-      <Button className="mt-5" size="lg" onClick={start} loading={loading} disabled={!count}>
-        {t("speaking.start")} <ArrowRight className="h-4 w-4" />
-      </Button>
+      <div className="mt-5 flex flex-wrap gap-2">
+        <Button className="flex-1" size="lg" onClick={start} loading={loading} disabled={!count}>
+          {t("speaking.start")} <ArrowRight className="h-4 w-4" />
+        </Button>
+        <Button variant="secondary" size="lg" onClick={() => router.push(`/spin?tab=part${part}`)} disabled={!count} title="Spin a random question and answer it against the clock">
+          <Sparkles className="h-4 w-4" /> New AI question
+        </Button>
+      </div>
     </Card>
   );
 }

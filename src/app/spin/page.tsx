@@ -1,4 +1,7 @@
+import Link from "next/link";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { isClaudeConfigured } from "@/lib/ai/claude";
 import { getT } from "@/lib/i18n/server";
 import { getCurrentUser } from "@/lib/auth";
 import { SPIN_TEXT, type SpinItem, type SpinTab } from "@/lib/spin-content";
@@ -38,16 +41,29 @@ async function getItems(): Promise<Record<SpinTab, SpinItem[]>> {
   return items;
 }
 
-export default async function SpinPage() {
-  const [{ locale }, user, items] = await Promise.all([getT(), getCurrentUser(), getItems()]);
+const TAB_IDS: SpinTab[] = ["part1", "part2", "part3", "writing"];
+
+export default async function SpinPage({ searchParams }: { searchParams: Promise<{ tab?: string; task?: string }> }) {
+  const [{ locale }, user, items, sp] = await Promise.all([getT(), getCurrentUser(), getItems(), searchParams]);
   const c = SPIN_TEXT[locale];
+  const tab = TAB_IDS.includes(sp.tab as SpinTab) ? (sp.tab as SpinTab) : "part1";
+  const task = sp.task === "TASK1" || sp.task === "TASK2" ? sp.task : null;
+  // Opened from Writing Task 1 / Task 2: only spin that task's questions.
+  if (task) items.writing = items.writing.filter((w) => w.task === task);
+  const back = tab === "writing" ? { href: "/writing", label: "Writing" } : { href: "/speaking", label: "Speaking" };
   return (
-    <div className="mx-auto max-w-3xl px-4 pb-16 pt-10 sm:px-6 sm:pt-14">
-      <div className="text-center">
-        <h1 className="font-display text-4xl font-semibold tracking-tight sm:text-5xl">{c.title}</h1>
+    <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
+      <Link href={back.href} className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-text">
+        <ArrowLeft className="h-4 w-4" /> {back.label}
+      </Link>
+      <div className="mt-4 text-center">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
+          <Sparkles className="h-3.5 w-3.5" /> {c.section}
+        </p>
+        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{c.title}</h1>
         <p className="mx-auto mt-3 max-w-xl text-muted">{c.subtitle}</p>
       </div>
-      <SpinApp locale={locale} items={items} loggedIn={Boolean(user)} />
+      <SpinApp locale={locale} items={items} loggedIn={Boolean(user)} initialTab={tab} writingTask={task} aiConfigured={isClaudeConfigured()} />
     </div>
   );
 }

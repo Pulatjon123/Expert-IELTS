@@ -4,14 +4,12 @@ import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
 import { BandPill, Card, PageHeader } from "@/components/ui";
 import { TaskStarter } from "./TaskStarter";
-import { isClaudeConfigured } from "@/lib/ai/services";
 
 export const metadata = { title: "Writing" };
 export const dynamic = "force-dynamic";
 
 export default async function WritingHome() {
   const [{ t, locale }, user] = await Promise.all([getT(), getCurrentUser()]);
-  const aiConfigured = isClaudeConfigured();
   const [counts, recent, bookmarks] = await Promise.all([
     prisma.writingQuestion.groupBy({ by: ["task", "category"], where: { isActive: true }, _count: true }),
     user
@@ -36,8 +34,8 @@ export default async function WritingHome() {
     <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
       <PageHeader title={t("writing.title")} subtitle={t("common.free")} />
       <div className="grid gap-6 md:grid-cols-2">
-        <TaskStarter task="TASK1" title={t("writing.task1")} desc={t("writing.task1.desc")} counts={byTask("TASK1")} signedIn={!!user} locale={locale} aiConfigured={aiConfigured} />
-        <TaskStarter task="TASK2" title={t("writing.task2")} desc={t("writing.task2.desc")} counts={byTask("TASK2")} signedIn={!!user} locale={locale} aiConfigured={aiConfigured} />
+        <TaskStarter task="TASK1" title={t("writing.task1")} desc={t("writing.task1.desc")} counts={byTask("TASK1")} signedIn={!!user} locale={locale} />
+        <TaskStarter task="TASK2" title={t("writing.task2")} desc={t("writing.task2.desc")} counts={byTask("TASK2")} signedIn={!!user} locale={locale} />
       </div>
 
       {user && (

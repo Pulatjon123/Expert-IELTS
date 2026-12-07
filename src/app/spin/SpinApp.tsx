@@ -1,8 +1,9 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Dices, ImageIcon, RotateCcw, Square, Volume2, VolumeX } from "lucide-react";
+import { ArrowRight, Dices, ImageIcon, RotateCcw, Sparkles, Square, Volume2, VolumeX } from "lucide-react";
 import { SPIN_TEXT, type SpinItem, type SpinTab } from "@/lib/spin-content";
+import { TASK2_CATEGORIES } from "@/lib/ielts";
 import type { Locale } from "@/lib/i18n/dict";
 
 const TABS: SpinTab[] = ["part1", "part2", "part3", "writing"];
@@ -62,16 +63,32 @@ function shuffle<T>(a: T[]) {
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(Math.max(0, s) % 60).padStart(2, "0")}`;
 
-export function SpinApp({ locale, items, loggedIn }: { locale: Locale; items: Record<SpinTab, SpinItem[]>; loggedIn: boolean }) {
+export function SpinApp({
+  locale,
+  items,
+  loggedIn,
+  initialTab = "part1",
+  writingTask = null,
+  aiConfigured = false,
+}: {
+  locale: Locale;
+  items: Record<SpinTab, SpinItem[]>;
+  loggedIn: boolean;
+  initialTab?: SpinTab;
+  writingTask?: "TASK1" | "TASK2" | null;
+  aiConfigured?: boolean;
+}) {
   const c = SPIN_TEXT[locale];
   const router = useRouter();
-  const [tab, setTab] = useState<SpinTab>("part1");
+  const [tab, setTab] = useState<SpinTab>(initialTab);
+  const [generating, setGenerating] = useState(false);
+  const [genError, setGenError] = useState<string | null>(null);
   const [shown, setShown] = useState<SpinItem | null>(null);
   const [rollKey, setRollKey] = useState(0);
   const [spinning, setSpinning] = useState(false);
   const [landed, setLanded] = useState(false);
   const [muted, setMuted] = useState(false);
-  const [answerSec, setAnswerSec] = useState<number>(45);
+  const [answerSec, setAnswerSec] = useState<number>(initialTab === "part3" ? 60 : 45);
   const [planMin, setPlanMin] = useState(1);
   const [writeMin, setWriteMin] = useState(40);
   const [timer, setTimer] = useState<Timer | null>(null);
@@ -216,6 +233,28 @@ export function SpinApp({ locale, items, loggedIn }: { locale: Locale; items: Re
       localStorage.setItem(MUTE_KEY, m ? "1" : "0");
     } catch {
       /* ignore */
+    }
+  }
+
+  /** Writing only: ask the AI for a brand-new question (the original "New AI question" feature). */
+  async function generateNew() {
+    if (!loggedIn) {
+      router.push(`/login?next=${encodeURIComponent("/spin?tab=writing")}`);
+      return;
+    }
+    setGenerating(true);
+    setGenError(null);
+    try {
+      const task = writingTask ?? (Math.random() < 0.5 ? "TASK1" : "TASK2");
+      const pick = <T,>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)];
+      const category = task === "TASK1" ? pick(["LINE_GRAPH", "BAR_CHART", "PIE_CHART", "TABLE"]) : pick(TASK2_CATEGORIES);
+      const res = await fetch("/api/writing/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ task, category }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error ?? "Could not create a question. Please try again.");
+      router.push(`/writing/practice/${body.questionId}`);
+    } catch (e) {
+      setGenError((e as Error).message);
+      setGenerating(false);
     }
   }
 
@@ -379,6 +418,16 @@ export function SpinApp({ locale, items, loggedIn }: { locale: Locale; items: Re
           <button onClick={practise} disabled={opening} className="inline-flex items-center gap-2 text-sm font-medium text-primary hover:underline disabled:opacity-60">
             {c.practise} <ArrowRight className="h-4 w-4" />
           </button>
+        )}
+
+        {tab === "writing" && aiConfigured && !timer && (
+          <div className="mt-2 flex w-full max-w-md flex-col items-center gap-1 border-t border-border pt-5 text-center">
+            <button onClick={generateNew} disabled={generating || spinning} className="inline-flex items-center gap-2 rounded-full border border-accent/40 px-5 py-2 text-sm font-medium text-accent hover:bg-accent-soft disabled:opacity-60">
+              <Sparkles className="h-4 w-4" /> {generating ? "…" : c.generate}
+            </button>
+            <p className="text-xs text-muted">{c.generateHint}</p>
+            {genError && <p className="text-xs text-danger">{genError}</p>}
+          </div>
         )}
       </div>
     </div>
