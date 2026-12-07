@@ -1,10 +1,11 @@
-import { PenLine, Mic, ArrowRight, Brain, BookMarked, Layers, MessagesSquare, LineChart, Plus } from "lucide-react";
+import { PenLine, Mic, ArrowRight, Brain, BookMarked, Layers, MessagesSquare, LineChart, Plus, Dices } from "lucide-react";
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import { getHomepageContent } from "@/lib/site";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { HOME_TEXT, wordOfTheDay } from "@/lib/home-content";
+import { SPIN_TEXT } from "@/lib/spin-content";
 import { HeroDemo } from "@/components/home/HeroDemo";
 import { LearningPath } from "@/components/home/LearningPath";
 import { LevelQuiz } from "@/components/home/LevelQuiz";
@@ -115,6 +116,25 @@ export default async function Home() {
             <SkillCard href="/speaking" icon={<Mic className="h-6 w-6" />} title={t("home.speaking.title")} desc={t("home.speaking.desc")} cta={t("home.speaking.cta")} tags={["Part 1", "Part 2", "Part 3"]} />
           </Reveal>
         </section>
+
+        {/* Spin */}
+        <Reveal>
+          <Link
+            href="/spin"
+            className="group mt-6 flex flex-col items-start gap-4 rounded-3xl border border-border bg-accent-soft p-6 transition hover:-translate-y-0.5 hover:shadow-lg sm:flex-row sm:items-center sm:p-8"
+          >
+            <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-white">
+              <Dices className="h-6 w-6" />
+            </span>
+            <span className="flex-1">
+              <span className="block font-display text-2xl font-semibold">{SPIN_TEXT[locale].title}</span>
+              <span className="mt-1 block text-muted">{SPIN_TEXT[locale].subtitle}</span>
+            </span>
+            <span className="inline-flex items-center gap-2 font-medium text-accent">
+              {SPIN_TEXT[locale].spin} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </span>
+          </Link>
+        </Reveal>
 
         <LearningPath locale={locale} />
 

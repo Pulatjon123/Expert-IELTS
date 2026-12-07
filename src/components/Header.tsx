@@ -9,6 +9,7 @@ export async function Header() {
   const links = [
     { href: "/writing", label: t("nav.writing") },
     { href: "/speaking", label: t("nav.speaking") },
+    { href: "/spin", label: t("nav.spin") },
     ...(user
       ? [
           { href: "/dashboard", label: t("nav.dashboard") },
