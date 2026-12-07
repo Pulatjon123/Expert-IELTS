@@ -16,8 +16,7 @@ export const metadata = {
 async function getItems(): Promise<Record<SpinTab, SpinItem[]>> {
   const [topics, writing] = await Promise.all([
     prisma.speakingTopic.findMany({ where: { isActive: true }, select: { id: true, part: true, topic: true, questions: true, cueCard: true, bulletPoints: true } }),
-    // Writing Spin is for Task 2 only (Task 1 needs its chart, which the reel cannot show).
-    prisma.writingQuestion.findMany({ where: { isActive: true, task: "TASK2" }, select: { id: true, task: true, topic: true, prompt: true } }),
+    prisma.writingQuestion.findMany({ where: { isActive: true }, select: { id: true, task: true, topic: true, prompt: true, visual: true, imageUrl: true } }),
   ]);
   const items: Record<SpinTab, SpinItem[]> = { part1: [], part2: [], part3: [], writing: [] };
   for (const t of topics) {
@@ -33,9 +32,10 @@ async function getItems(): Promise<Record<SpinTab, SpinItem[]>> {
       key: w.id,
       // Show the question itself; drop the standard closing instruction lines to keep the reel readable.
       text: w.prompt.split(/\n\s*\n/)[0].trim(),
-      label: w.topic,
+      label: `${w.task === "TASK1" ? "Task 1" : "Task 2"} · ${w.topic}`,
       questionId: w.id,
       task: w.task,
+      hasVisual: Boolean(w.visual || w.imageUrl),
     });
   }
   return items;
@@ -47,7 +47,9 @@ export default async function SpinPage({ searchParams }: { searchParams: Promise
   const [{ locale }, user, items, sp] = await Promise.all([getT(), getCurrentUser(), getItems(), searchParams]);
   const c = SPIN_TEXT[locale];
   const tab = TAB_IDS.includes(sp.tab as SpinTab) ? (sp.tab as SpinTab) : "part1";
-  const task = "TASK2" as const;
+  const task = sp.task === "TASK1" || sp.task === "TASK2" ? sp.task : null;
+  // Opened from Writing Task 1 / Task 2: only spin that task's questions.
+  if (task) items.writing = items.writing.filter((w) => w.task === task);
   const back = tab === "writing" ? { href: "/writing", label: "Writing" } : { href: "/speaking", label: "Speaking" };
   return (
     <div className="mx-auto max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-10">
@@ -58,8 +60,8 @@ export default async function SpinPage({ searchParams }: { searchParams: Promise
         <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
           <Sparkles className="h-3.5 w-3.5" /> {c.section}
         </p>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{tab === "writing" ? c.titleWriting : c.titleSpeaking}</h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted">{tab === "writing" ? c.subtitleWriting : c.subtitleSpeaking}</p>
+        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{c.title}</h1>
+        <p className="mx-auto mt-3 max-w-xl text-muted">{c.subtitle}</p>
       </div>
       <SpinApp locale={locale} items={items} loggedIn={Boolean(user)} initialTab={tab} writingTask={task} aiConfigured={isClaudeConfigured()} />
     </div>

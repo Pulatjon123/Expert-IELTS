@@ -75,11 +75,9 @@ export function TaskStarter({
         <Button onClick={start} loading={loading === "start"} size="lg" className="flex-1">
           {t("writing.start")} <ArrowRight className="h-4 w-4" />
         </Button>
-        {task === "TASK2" && (
-        <Button variant="secondary" size="lg" onClick={() => router.push("/spin?tab=writing")} title="Spin a random question and answer it against the clock">
+        <Button variant="secondary" size="lg" onClick={() => router.push(`/spin?tab=writing&task=${task}`)} title="Spin a random question and answer it against the clock">
           <Sparkles className="h-4 w-4" /> New AI question
         </Button>
-        )}
       </div>
     </Card>
   );
