@@ -58,8 +58,8 @@ export default async function SpinPage({ searchParams }: { searchParams: Promise
         <p className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 text-xs font-semibold uppercase tracking-wider text-accent">
           <Sparkles className="h-3.5 w-3.5" /> {c.section}
         </p>
-        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{c.title}</h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted">{c.subtitle}</p>
+        <h1 className="mt-4 font-display text-4xl font-semibold tracking-tight sm:text-5xl">{tab === "writing" ? c.titleWriting : c.titleSpeaking}</h1>
+        <p className="mx-auto mt-3 max-w-xl text-muted">{tab === "writing" ? c.subtitleWriting : c.subtitleSpeaking}</p>
       </div>
       <SpinApp locale={locale} items={items} loggedIn={Boolean(user)} initialTab={tab} writingTask={task} aiConfigured={isClaudeConfigured()} />
     </div>

@@ -283,13 +283,16 @@ export function SpinApp({
   const progress = timer ? Math.min(1, Math.max(0, 1 - left / timer.total)) : 0;
   const phaseLabel = timer ? c.phase[timer.phase] : null;
   const bigText = shown && tab !== "part2" && tab !== "writing";
+  const visibleTabs = initialTab === "writing" ? (["writing"] as SpinTab[]) : TABS.filter((t) => t !== "writing");
   const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t, items[t].length])) as Record<SpinTab, number>, [items]);
 
   return (
     <div className="mt-8">
-      <div className="flex items-center gap-2">
-        <div role="tablist" aria-label="Spin type" className="grid flex-1 grid-cols-4 gap-1 rounded-2xl border border-border bg-surface p-1">
-          {TABS.map((t) => (
+      <div className="flex items-center justify-end gap-2">
+        {/* Writing Spin has a single list, so the Speaking part tabs only appear on Speaking Spin. */}
+        {visibleTabs.length > 1 && (
+        <div role="tablist" aria-label="Spin type" className="grid flex-1 grid-cols-3 gap-1 rounded-2xl border border-border bg-surface p-1">
+          {visibleTabs.map((t) => (
             <button
               key={t}
               role="tab"
@@ -302,6 +305,7 @@ export function SpinApp({
             </button>
           ))}
         </div>
+        )}
         <button onClick={toggleMute} aria-label={muted ? c.unmute : c.mute} title={muted ? c.unmute : c.mute} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-surface text-muted hover:text-text">
           {muted ? <VolumeX className="h-5 w-5" /> : <Volume2 className="h-5 w-5" />}
         </button>

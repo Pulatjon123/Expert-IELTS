@@ -23,6 +23,10 @@ export interface SpinText {
   generateHint: string;
   title: string;
   subtitle: string;
+  titleWriting: string;
+  titleSpeaking: string;
+  subtitleWriting: string;
+  subtitleSpeaking: string;
   tabs: Record<SpinTab, string>;
   empty: string;
   press: string;
@@ -50,6 +54,10 @@ const en: SpinText = {
   generateHint: "Writes a fresh practice question just for you (needs an account).",
   title: "Speaking & Writing Spin",
   subtitle: "Spin a random exam-style question, then answer it against the clock — just like on test day.",
+  titleWriting: "Writing Spin",
+  titleSpeaking: "Speaking Spin",
+  subtitleWriting: "Spin a random Writing Task 2 question, then write your essay against the clock — just like on test day.",
+  subtitleSpeaking: "Choose Part 1, 2 or 3, spin a random question and answer it against the clock — just like on test day.",
   tabs: { part1: "Part 1", part2: "Part 2", part3: "Part 3", writing: "Writing" },
   empty: "No questions here yet. The site owner can add them in Admin → Questions.",
   press: "Press Spin to get your question.",
@@ -77,6 +85,10 @@ const uz: SpinText = {
   generateHint: "Siz uchun yangi mashq savolini yozib beradi (akkaunt kerak).",
   title: "Speaking va Writing Spin",
   subtitle: "Tasodifiy imtihon savolini aylantiring va vaqt bilan javob bering — xuddi imtihon kunidagidek.",
+  titleWriting: "Writing Spin",
+  titleSpeaking: "Speaking Spin",
+  subtitleWriting: "Tasodifiy Writing Task 2 savolini aylantiring va inshoni vaqt bilan yozing — xuddi imtihon kunidagidek.",
+  subtitleSpeaking: "Part 1, 2 yoki 3 ni tanlang, tasodifiy savolni aylantiring va vaqt bilan javob bering — xuddi imtihon kunidagidek.",
   tabs: { part1: "Part 1", part2: "Part 2", part3: "Part 3", writing: "Writing" },
   empty: "Bu yerda hali savollar yo‘q. Sayt egasi ularni Admin → Questions bo‘limida qo‘shishi mumkin.",
   press: "Savol olish uchun Spin tugmasini bosing.",
