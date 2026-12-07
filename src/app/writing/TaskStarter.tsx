@@ -16,6 +16,8 @@ export function TaskStarter({
   signedIn,
   locale,
 }: {
+  /** No longer used: "New AI question" now opens Spin, which works without AI. */
+  aiConfigured?: boolean;
   task: "TASK1" | "TASK2";
   title: string;
   desc: string;
@@ -43,6 +45,7 @@ export function TaskStarter({
       setLoading(null);
     }
   }
+
 
   return (
     <Card className="flex flex-col p-6 transition hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
@@ -75,7 +78,12 @@ export function TaskStarter({
         <Button onClick={start} loading={loading === "start"} size="lg" className="flex-1">
           {t("writing.start")} <ArrowRight className="h-4 w-4" />
         </Button>
-        <Button variant="secondary" size="lg" onClick={() => router.push(`/spin?tab=writing&task=${task}`)} title="Spin a random question and answer it against the clock">
+        <Button
+          variant="secondary"
+          size="lg"
+          onClick={() => router.push(`/spin?tab=writing&task=${task}`)}
+          title="Spin a random question and answer it against the clock"
+        >
           <Sparkles className="h-4 w-4" /> New AI question
         </Button>
       </div>
